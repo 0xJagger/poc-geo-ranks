@@ -124,6 +124,199 @@ function encodeAndMeasure(edit: { name: string; ops: any[] }, authorAddress: str
   }
 }
 
+// Function to measure individual operation sizes
+function measureIndividualOperationSizes() {
+  console.log('🔬 Measuring Individual GRC-20 Operation Sizes\n')
+  console.log('=' .repeat(80))
+  
+  const authorAddress = '0x0000000000000000000000000000000000000000'
+  
+  // Baseline - empty edit
+  const baselineEdit = { name: 'Baseline', ops: [] }
+  const baselineSize = encodeAndMeasure(baselineEdit, authorAddress).encodedSizeBytes
+  console.log(`\n📏 Baseline (empty edit): ${baselineSize} bytes\n`)
+  
+  const results: Array<{
+    operation: string
+    numOps: number
+    totalBytes: number
+    marginalBytes: number
+    description: string
+  }> = []
+  
+  // 1. CreateProperty
+  {
+    const result = Graph.createProperty({
+      name: 'test_property',
+      dataType: 'STRING',
+    })
+    const edit = { name: 'Test', ops: result.ops }
+    const size = encodeAndMeasure(edit, authorAddress).encodedSizeBytes
+    
+    results.push({
+      operation: 'CreateProperty',
+      numOps: result.ops.length,
+      totalBytes: size,
+      marginalBytes: size - baselineSize,
+      description: 'Create a property definition (e.g., "name", "score")',
+    })
+    console.log(`✓ CreateProperty: ${size} bytes (${result.ops.length} ops, ${Math.round(size / result.ops.length)} bytes per op)`)
+  }
+  
+  // 2. CreateEntity (empty)
+  {
+    const prop = Graph.createProperty({ name: 'name', dataType: 'STRING' })
+    const result = Graph.createEntity({
+      values: [],
+    })
+    const edit = { name: 'Test', ops: result.ops }
+    const size = encodeAndMeasure(edit, authorAddress).encodedSizeBytes
+    
+    results.push({
+      operation: 'CreateEntity (empty)',
+      numOps: result.ops.length,
+      totalBytes: size,
+      marginalBytes: size - baselineSize,
+      description: 'Create an entity with no property values',
+    })
+    console.log(`✓ CreateEntity (empty): ${size} bytes (${result.ops.length} ops, ${Math.round(size / result.ops.length)} bytes per op)`)
+  }
+  
+  // 3. CreateEntity (1 property)
+  {
+    const prop = Graph.createProperty({ name: 'name', dataType: 'STRING' })
+    const result = Graph.createEntity({
+      values: [
+        { property: prop.id, value: 'Test Entity' },
+      ],
+    })
+    const edit = { name: 'Test', ops: result.ops }
+    const size = encodeAndMeasure(edit, authorAddress).encodedSizeBytes
+    
+    results.push({
+      operation: 'CreateEntity (1 prop)',
+      numOps: result.ops.length,
+      totalBytes: size,
+      marginalBytes: size - baselineSize,
+      description: 'Create an entity with 1 property value',
+    })
+    console.log(`✓ CreateEntity (1 prop): ${size} bytes (${result.ops.length} ops, ${Math.round(size / result.ops.length)} bytes per op)`)
+  }
+  
+  // 4. CreateEntity (2 properties)
+  {
+    const prop1 = Graph.createProperty({ name: 'name', dataType: 'STRING' })
+    const prop2 = Graph.createProperty({ name: 'rank_type', dataType: 'STRING' })
+    const result = Graph.createEntity({
+      values: [
+        { property: prop1.id, value: 'My Rank List' },
+        { property: prop2.id, value: 'weighted_rank' },
+      ],
+    })
+    const edit = { name: 'Test', ops: result.ops }
+    const size = encodeAndMeasure(edit, authorAddress).encodedSizeBytes
+    
+    results.push({
+      operation: 'CreateEntity (2 props)',
+      numOps: result.ops.length,
+      totalBytes: size,
+      marginalBytes: size - baselineSize,
+      description: 'Create an entity with 2 property values (RankList)',
+    })
+    console.log(`✓ CreateEntity (2 props): ${size} bytes (${result.ops.length} ops, ${Math.round(size / result.ops.length)} bytes per op)`)
+  }
+  
+  // 5. CreateRelation (no value)
+  {
+    const prop = Graph.createProperty({ name: 'ranks', dataType: 'RELATION' })
+    const entity1 = Graph.createEntity({ values: [] })
+    const entity2 = Graph.createEntity({ values: [] })
+    
+    const result = Graph.createRelation({
+      fromEntity: entity1.id,
+      toEntity: entity2.id,
+      type: prop.id,
+    })
+    const edit = { name: 'Test', ops: result.ops }
+    const size = encodeAndMeasure(edit, authorAddress).encodedSizeBytes
+    
+    results.push({
+      operation: 'CreateRelation (no value)',
+      numOps: result.ops.length,
+      totalBytes: size,
+      marginalBytes: size - baselineSize,
+      description: 'Create a relation without entity values',
+    })
+    console.log(`✓ CreateRelation (no value): ${size} bytes (${result.ops.length} ops, ${Math.round(size / result.ops.length)} bytes per op)`)
+  }
+  
+  // 6. CreateRelation (with score)
+  {
+    const ranksProp = Graph.createProperty({ name: 'ranks', dataType: 'RELATION' })
+    const scoreProp = Graph.createProperty({ name: 'score', dataType: 'NUMBER' })
+    const entity1 = Graph.createEntity({ values: [] })
+    const entity2 = Graph.createEntity({ values: [] })
+    
+    const result = Graph.createRelation({
+      fromEntity: entity1.id,
+      toEntity: entity2.id,
+      type: ranksProp.id,
+      entityValues: [
+        { property: scoreProp.id, value: '5' },
+      ],
+    })
+    const edit = { name: 'Test', ops: result.ops }
+    const size = encodeAndMeasure(edit, authorAddress).encodedSizeBytes
+    
+    results.push({
+      operation: 'CreateRelation (w/ score)',
+      numOps: result.ops.length,
+      totalBytes: size,
+      marginalBytes: size - baselineSize,
+      description: 'Create a relation with score annotation',
+    })
+    console.log(`✓ CreateRelation (w/ score): ${size} bytes (${result.ops.length} ops, ${Math.round(size / result.ops.length)} bytes per op)`)
+  }
+  
+  // Display table
+  console.log('\n' + '='.repeat(80))
+  console.log('\n📊 INDIVIDUAL OPERATION SIZE BREAKDOWN\n')
+  console.log('┌──────────────────────────────┬─────────┬──────────────┬──────────────────┐')
+  console.log('│ Operation                    │ # Ops   │ Total (bytes)│ Bytes/Op         │')
+  console.log('├──────────────────────────────┼─────────┼──────────────┼──────────────────┤')
+  
+  for (const result of results) {
+    const opStr = result.operation.padEnd(28)
+    const numOpsStr = result.numOps.toString().padEnd(7)
+    const totalStr = result.totalBytes.toString().padEnd(12)
+    const bytesPerOpStr = Math.round(result.totalBytes / result.numOps).toString().padEnd(16)
+    
+    console.log(`│ ${opStr} │ ${numOpsStr} │ ${totalStr} │ ${bytesPerOpStr} │`)
+  }
+  
+  console.log('└──────────────────────────────┴─────────┴──────────────┴──────────────────┘')
+  
+  // Display descriptions
+  console.log('\n📝 OPERATION DESCRIPTIONS\n')
+  for (const result of results) {
+    console.log(`• ${result.operation.padEnd(28)} - ${result.description}`)
+  }
+  
+  // Key insights
+  console.log('\n💡 KEY INSIGHTS\n')
+  const relationWithScore = results.find(r => r.operation === 'CreateRelation (w/ score)')
+  const entityWith2Props = results.find(r => r.operation === 'CreateEntity (2 props)')
+  
+  if (relationWithScore && entityWith2Props) {
+    console.log(`• Each ranked item costs ~${relationWithScore.marginalBytes} bytes (relation with score)`)
+    console.log(`• Each rank list entity costs ~${entityWith2Props.marginalBytes} bytes (entity with 2 props)`)
+    console.log(`• A rank of N items ≈ ${entityWith2Props.marginalBytes} + (N × ${relationWithScore.marginalBytes}) bytes`)
+  }
+  
+  console.log('\n' + '='.repeat(80))
+  console.log('✅ Individual operation measurement complete!\n')
+}
+
 // Main function to measure rank list sizes
 function measureRankListSizes() {
   console.log('📊 Measuring GRC-20 Rank List Sizes (Items Already Exist)\n')
@@ -255,4 +448,9 @@ console.log('\n' + '='.repeat(80))
 console.log('🚀 GRC-20 Rank List Size Analysis Tool')
 console.log('='.repeat(80) + '\n')
 
+// Part 1: Measure individual operations
+measureIndividualOperationSizes()
+
+// Part 2: Measure complete rank lists
+console.log('\n')
 measureRankListSizes()
