@@ -1,0 +1,184 @@
+
+================================================================================
+🚀 GRC-20 Rank List Size Analysis Tool
+================================================================================
+
+🔬 Measuring Individual GRC-20 Operation Sizes
+
+================================================================================
+
+📏 Baseline (empty edit): 51 bytes
+
+✓ CreateProperty: 220 bytes (3 ops, 73 bytes per op)
+✓ CreateEntity (empty): 69 bytes (1 ops, 69 bytes per op)
+✓ CreateEntity (1 prop): 102 bytes (1 ops, 102 bytes per op)
+✓ CreateEntity (2 props): 138 bytes (1 ops, 138 bytes per op)
+✓ CreateRelation (no value): 141 bytes (1 ops, 141 bytes per op)
+✓ CreateRelation (w/ score): 186 bytes (2 ops, 93 bytes per op)
+
+================================================================================
+
+📊 INDIVIDUAL OPERATION SIZE BREAKDOWN
+
+┌──────────────────────────────┬─────────┬──────────────┬──────────────────┐
+│ Operation                    │ # Ops   │ Total (bytes)│ Bytes/Op         │
+├──────────────────────────────┼─────────┼──────────────┼──────────────────┤
+│ CreateProperty               │ 3       │ 220          │ 73               │
+│ CreateEntity (empty)         │ 1       │ 69           │ 69               │
+│ CreateEntity (1 prop)        │ 1       │ 102          │ 102              │
+│ CreateEntity (2 props)       │ 1       │ 138          │ 138              │
+│ CreateRelation (no value)    │ 1       │ 141          │ 141              │
+│ CreateRelation (w/ score)    │ 2       │ 186          │ 93               │
+└──────────────────────────────┴─────────┴──────────────┴──────────────────┘
+
+📝 OPERATION DESCRIPTIONS
+
+• CreateProperty               - Create a property definition (e.g., "name", "score")
+• CreateEntity (empty)         - Create an entity with no property values
+• CreateEntity (1 prop)        - Create an entity with 1 property value
+• CreateEntity (2 props)       - Create an entity with 2 property values (RankList)
+• CreateRelation (no value)    - Create a relation without entity values
+• CreateRelation (w/ score)    - Create a relation with score annotation
+
+💡 KEY INSIGHTS
+
+• Each ranked item costs ~135 bytes (relation with score)
+• Each rank list entity costs ~87 bytes (entity with 2 props)
+• A rank of N items ≈ 87 + (N × 135) bytes
+
+================================================================================
+✅ Individual operation measurement complete!
+
+
+
+📊 Measuring GRC-20 Rank List Sizes (Items Already Exist)
+
+================================================================================
+
+⚠️  Assumption: Item entities already exist in the graph
+   Only measuring: RankList entity + Relations with scores
+
+
+🔄 Generating rank lists (voting on existing items)...
+
+Creating rank list with 1 ranked items...
+  ✓ Total operations: 3 (1 entity + 1 relations)
+  ✓ Encoded size: 295 bytes (0.29 KB)
+  ✓ Bytes per ranked item: 295.00
+  ✓ Bytes per op: 98.33
+
+Creating rank list with 5 ranked items...
+  ✓ Total operations: 11 (1 entity + 5 relations)
+  ✓ Encoded size: 851 bytes (0.83 KB)
+  ✓ Bytes per ranked item: 170.20
+  ✓ Bytes per op: 77.36
+
+Creating rank list with 10 ranked items...
+  ✓ Total operations: 21 (1 entity + 10 relations)
+  ✓ Encoded size: 1547 bytes (1.51 KB)
+  ✓ Bytes per ranked item: 154.70
+  ✓ Bytes per op: 73.67
+
+Creating rank list with 25 ranked items...
+  ✓ Total operations: 51 (1 entity + 25 relations)
+  ✓ Encoded size: 3632 bytes (3.55 KB)
+  ✓ Bytes per ranked item: 145.28
+  ✓ Bytes per op: 71.22
+
+Creating rank list with 50 ranked items...
+  ✓ Total operations: 101 (1 entity + 50 relations)
+  ✓ Encoded size: 7107 bytes (6.94 KB)
+  ✓ Bytes per ranked item: 142.14
+  ✓ Bytes per op: 70.37
+
+Creating rank list with 75 ranked items...
+  ✓ Total operations: 151 (1 entity + 75 relations)
+  ✓ Encoded size: 10582 bytes (10.33 KB)
+  ✓ Bytes per ranked item: 141.09
+  ✓ Bytes per op: 70.08
+
+Creating rank list with 100 ranked items...
+  ✓ Total operations: 201 (1 entity + 100 relations)
+  ✓ Encoded size: 14058 bytes (13.73 KB)
+  ✓ Bytes per ranked item: 140.58
+  ✓ Bytes per op: 69.94
+
+Creating rank list with 150 ranked items...
+  ✓ Total operations: 301 (1 entity + 150 relations)
+  ✓ Encoded size: 21008 bytes (20.52 KB)
+  ✓ Bytes per ranked item: 140.05
+  ✓ Bytes per op: 69.79
+
+Creating rank list with 200 ranked items...
+  ✓ Total operations: 401 (1 entity + 200 relations)
+  ✓ Encoded size: 27958 bytes (27.30 KB)
+  ✓ Bytes per ranked item: 139.79
+  ✓ Bytes per op: 69.72
+
+Creating rank list with 300 ranked items...
+  ✓ Total operations: 601 (1 entity + 300 relations)
+  ✓ Encoded size: 41858 bytes (40.88 KB)
+  ✓ Bytes per ranked item: 139.53
+  ✓ Bytes per op: 69.65
+
+================================================================================
+
+📋 RANK LIST SIZE SUMMARY
+
+┌─────────┬───────────┬───────────┬──────────────┬───────────┐
+│ # Items │ # Rels    │ # Ops     │ Size (bytes) │ Size (KB) │
+├─────────┼───────────┼───────────┼──────────────┼───────────┤
+│ 1       │ 1         │ 3         │ 295          │ 0.29      │
+│ 5       │ 5         │ 11        │ 851          │ 0.83      │
+│ 10      │ 10        │ 21        │ 1547         │ 1.51      │
+│ 25      │ 25        │ 51        │ 3632         │ 3.55      │
+│ 50      │ 50        │ 101       │ 7107         │ 6.94      │
+│ 75      │ 75        │ 151       │ 10582        │ 10.33     │
+│ 100     │ 100       │ 201       │ 14058        │ 13.73     │
+│ 150     │ 150       │ 301       │ 21008        │ 20.52     │
+│ 200     │ 200       │ 401       │ 27958        │ 27.30     │
+│ 300     │ 300       │ 601       │ 41858        │ 40.88     │
+└─────────┴───────────┴───────────┴──────────────┴───────────┘
+
+📈 COST ANALYSIS
+
+┌─────────┬─────────────────┬────────────────┐
+│ # Items │ Bytes/Item      │ Bytes/Op       │
+├─────────┼─────────────────┼────────────────┤
+│ 1       │ 295.00          │ 98.33          │
+│ 5       │ 170.20          │ 77.36          │
+│ 10      │ 154.70          │ 73.67          │
+│ 25      │ 145.28          │ 71.22          │
+│ 50      │ 142.14          │ 70.37          │
+│ 75      │ 141.09          │ 70.08          │
+│ 100     │ 140.58          │ 69.94          │
+│ 150     │ 140.05          │ 69.79          │
+│ 200     │ 139.79          │ 69.72          │
+│ 300     │ 139.53          │ 69.65          │
+└─────────┴─────────────────┴────────────────┘
+
+📊 STATISTICS
+
+Average bytes per ranked item: 160.84
+Average bytes per operation:   74.01
+
+🎯 PROJECTIONS FOR COMMON SCENARIOS
+
+• Small rank list (10 items):
+  - Estimated operations: ~21
+  - Estimated size: ~1547 bytes (~1.51 KB)
+• Medium rank list (30 items):
+  - Estimated operations: ~61
+  - Estimated size: ~4358 bytes (~4.26 KB)
+• Large rank list (50 items):
+  - Estimated operations: ~101
+  - Estimated size: ~7107 bytes (~6.94 KB)
+• Very large rank list (100 items):
+  - Estimated operations: ~201
+  - Estimated size: ~14058 bytes (~13.73 KB)
+• Massive rank list (500 items):
+  - Estimated operations: ~1002
+  - Estimated size: ~69763 bytes (~68.13 KB)
+
+================================================================================
+✅ Measurement complete!
