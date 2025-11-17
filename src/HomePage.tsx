@@ -10,6 +10,7 @@ interface Category {
 
 interface HomePageProps {
   onSelectCategory: (categoryId: string) => void
+  onViewRanks: () => void
 }
 
 const categories: Category[] = [
@@ -57,7 +58,7 @@ const categories: Category[] = [
   },
 ]
 
-export function HomePage({ onSelectCategory }: HomePageProps) {
+export function HomePage({ onSelectCategory, onViewRanks }: HomePageProps) {
   return (
     <div className="homepage">
       <div className="homepage-header">
@@ -65,6 +66,9 @@ export function HomePage({ onSelectCategory }: HomePageProps) {
         <p className="homepage-subtitle">
           Create knowledge graphs by ranking items into ranks
         </p>
+        <button className="view-ranks-button" onClick={onViewRanks}>
+          📊 View All Rankings
+        </button>
       </div>
 
       <div className="categories-grid">

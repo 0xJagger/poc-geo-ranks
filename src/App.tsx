@@ -4,7 +4,7 @@ import { HomePage } from './HomePage'
 import { ModeSelection, type RankingMode } from './ModeSelection'
 import { FreeRankingPage } from './FreeRankingPage'
 import { SliderRankingPage } from './SliderRankingPage'
-import { GraphVisualization } from './GraphVisualization'
+import RanksVisualizationPage from './RanksVisualizationPage'
 import { getCategoryData } from './categoryData'
 import { useGRC20 } from './useGRC20'
 import type { 
@@ -33,6 +33,7 @@ function App() {
   const [selectedMode, setSelectedMode] = useState<RankingMode | null>(null)
   const [rankListEntity, setRankListEntity] = useState<RankListEntity | null>(null)
   const [initialItems, setInitialItems] = useState<ItemEntity[]>([])
+  const [showVisualization, setShowVisualization] = useState(false)
   
   // Initialize Knowledge Graph (only for tier mode)
   const [graph, setGraph] = useState<KnowledgeGraph>({
@@ -41,16 +42,12 @@ function App() {
   })
 
   const [draggedItem, setDraggedItem] = useState<ItemEntity | null>(null)
-  const [showGraphViz, setShowGraphViz] = useState(false)
-  const [showPublishModal, setShowPublishModal] = useState(false)
   
   // GRC-20 integration
   const {
     isPreparing,
-    preparedData,
-    prepareStatus,
-    prepareGRC20Edits,
-    resetPreparedData,
+    isSending,
+    saveRank,
   } = useGRC20()
   
   const handleCategorySelect = (categoryId: string) => {
@@ -70,15 +67,24 @@ function App() {
     // Don't initialize graph yet, wait for mode selection
   }
 
-  const handleModeSelect = (mode: RankingMode) => {
+  const handleModeSelect = (mode: RankingMode, customName: string) => {
     setSelectedMode(mode)
     
-    // Initialize graph for tier mode
-    if (mode === 'tier' && rankListEntity) {
-      setGraph({
-        entities: [rankListEntity, ...initialItems],
-        relations: [],
-      })
+    // Update rank list entity with custom name
+    if (rankListEntity) {
+      const updatedRankListEntity = {
+        ...rankListEntity,
+        name: customName,
+      }
+      setRankListEntity(updatedRankListEntity)
+      
+      // Initialize graph for tier mode
+      if (mode === 'tier') {
+        setGraph({
+          entities: [updatedRankListEntity, ...initialItems],
+          relations: [],
+        })
+      }
     }
   }
   
@@ -101,9 +107,14 @@ function App() {
     })
   }
   
+  // Show visualization page if requested
+  if (showVisualization) {
+    return <RanksVisualizationPage onBack={() => setShowVisualization(false)} />
+  }
+
   // Show homepage if no category is selected
   if (!selectedCategory || !rankListEntity) {
-    return <HomePage onSelectCategory={handleCategorySelect} />
+    return <HomePage onSelectCategory={handleCategorySelect} onViewRanks={() => setShowVisualization(true)} />
   }
 
   // Show mode selection if mode not selected yet
@@ -249,63 +260,30 @@ function App() {
     }
   }
 
-  const exportGraph = () => {
-    const propertyGraph = convertToPropertyGraph()
-    
-    console.log('📊 Property Graph:', propertyGraph)
-    console.log('📊 JSON:', JSON.stringify(propertyGraph, null, 2))
-    
-    setShowGraphViz(true)
-  }
 
-  const downloadGraphJSON = () => {
-    const propertyGraph = convertToPropertyGraph()
-    
-    const dataStr = JSON.stringify(propertyGraph, null, 2)
-    const dataBlob = new Blob([dataStr], { type: 'application/json' })
-    const url = URL.createObjectURL(dataBlob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'tierlist-graph.json'
-    link.click()
-    URL.revokeObjectURL(url)
-  }
-
-  const handlePrepareClick = () => {
+  const handleSaveRank = async () => {
     if (graph.relations.length === 0) {
-      alert('Please rank some items before preparing!')
+      alert('Please rank some items before saving!')
       return
     }
-    setShowPublishModal(true)
-    // Automatically prepare the edits when modal opens
-    handlePrepare()
-  }
 
-  const handlePrepare = async () => {
     try {
       const propertyGraph = convertToPropertyGraph()
-      await prepareGRC20Edits(propertyGraph, {
+      // Using a dummy author address for now - you can replace this with actual wallet address
+      const authorAddress = '0x0000000000000000000000000000000000000000' as `0x${string}`
+      
+      await saveRank(propertyGraph, authorAddress, {
         title: rankListEntity?.name,
         description: `Rank list with ${graph.relations.length} ranked items`,
       })
+      
+      alert('✅ Rank saved successfully to database!')
     } catch (error: any) {
-      console.error('Prepare error:', error)
-      alert(error.message || 'Failed to prepare GRC-20 edits')
+      console.error('Save error:', error)
+      alert(`❌ Failed to save rank: ${error.message}`)
     }
   }
 
-  const downloadGRC20Edits = () => {
-    if (!preparedData) return
-
-    const dataStr = JSON.stringify(preparedData.edit, null, 2)
-    const dataBlob = new Blob([dataStr], { type: 'application/json' })
-    const url = URL.createObjectURL(dataBlob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'grc20-edits.json'
-    link.click()
-    URL.revokeObjectURL(url)
-  }
 
   const unrankedItems = getUnrankedItems()
   const itemCount = getItemEntities().length
@@ -323,11 +301,12 @@ function App() {
           <span className="mode-badge">Tier Mode</span>
         </div>
         <div className="header-actions">
-          <button className="publish-button" onClick={handlePrepareClick}>
-            ⚙️ Prepare GRC-20 Edits
-          </button>
-          <button className="export-button" onClick={exportGraph}>
-            View Graph
+          <button 
+            className="publish-button" 
+            onClick={handleSaveRank}
+            disabled={isPreparing || isSending}
+          >
+            {isPreparing || isSending ? '📤 Sending...' : '📤 Send Rank'}
           </button>
           <button className="reset-button" onClick={handleReset}>
             Reset All
@@ -404,151 +383,6 @@ function App() {
           ))}
         </div>
       </div>
-
-      {/* Graph Visualization Modal */}
-      {showGraphViz && (
-        <div className="modal-overlay" onClick={() => setShowGraphViz(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>📊 Knowledge Graph Visualization</h2>
-              <button className="close-button" onClick={() => setShowGraphViz(false)}>
-                ✕
-              </button>
-            </div>
-            
-            <div className="graph-viz-container">
-              <GraphVisualization 
-                graph={graph} 
-                rankListEntity={rankListEntity}
-                tierMetadata={tierMetadata}
-              />
-              
-              {graph.relations.length === 0 && (
-                <div className="no-relations-overlay">
-                  No items ranked yet. Drag items to tiers to create relations!
-                </div>
-              )}
-            </div>
-
-            <div className="graph-stats">
-              <div className="stat-box">
-                <div className="stat-label">Total Entities</div>
-                <div className="stat-value">{graph.entities.length}</div>
-              </div>
-              <div className="stat-box">
-                <div className="stat-label">Total Relations</div>
-                <div className="stat-value">{graph.relations.length}</div>
-              </div>
-              <div className="stat-box">
-                <div className="stat-label">Items Ranked</div>
-                <div className="stat-value">{graph.relations.length} / {itemCount}</div>
-              </div>
-            </div>
-
-            <div className="modal-actions">
-              <button className="download-button" onClick={downloadGraphJSON}>
-                📥 Download JSON
-              </button>
-              <button className="close-modal-button" onClick={() => setShowGraphViz(false)}>
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* GRC-20 Edits Modal */}
-      {showPublishModal && (
-        <div className="modal-overlay" onClick={() => { setShowPublishModal(false); resetPreparedData(); }}>
-          <div className="modal-content publish-modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>⚙️ GRC-20 Edits</h2>
-              <button className="close-button" onClick={() => { setShowPublishModal(false); resetPreparedData(); }}>
-                ✕
-              </button>
-            </div>
-
-            <div className="publish-modal-body">
-              {isPreparing ? (
-                <div className="wallet-connection">
-                  <div className="wallet-icon">⚙️</div>
-                  <h3>Preparing GRC-20 Edits...</h3>
-                  <p>Converting your rank list graph to GRC-20 operations</p>
-                </div>
-              ) : preparedData ? (
-                <div className="publish-content">
-                  <div className="prepare-success">
-                    <div className="success-icon">✅</div>
-                    <h3>GRC-20 Edits Ready!</h3>
-                    <p>Your rank list has been successfully encoded as GRC-20 operations</p>
-                  </div>
-
-                  <div className="publish-summary">
-                    <h3>Edit Summary</h3>
-                    <div className="summary-item">
-                      <strong>Edit Name:</strong> {preparedData.edit.name}
-                    </div>
-                    <div className="summary-item">
-                      <strong>Total Operations:</strong> {preparedData.summary.totalOps}
-                    </div>
-                    <div className="summary-item">
-                      <strong>Entity Operations:</strong> {preparedData.summary.entityOps}
-                    </div>
-                    <div className="summary-item">
-                      <strong>Property Operations:</strong> {preparedData.summary.propertyOps}
-                    </div>
-                    <div className="summary-item">
-                      <strong>Relation Operations:</strong> {preparedData.summary.relationOps}
-                    </div>
-                  </div>
-
-                  <div className="ops-preview">
-                    <h4>Operations Preview</h4>
-                    <div className="ops-code">
-                      <pre>{JSON.stringify(preparedData.edit, null, 2).slice(0, 500)}...</pre>
-                    </div>
-                  </div>
-
-                  {prepareStatus.status !== 'idle' && (
-                    <div className={`publish-status ${prepareStatus.status}`}>
-                      {prepareStatus.status === 'success' && '✅'}
-                      {prepareStatus.status === 'error' && '❌'}
-                      {prepareStatus.message}
-                    </div>
-                  )}
-
-                  <div className="publish-actions">
-                    <button 
-                      className="download-grc20-button" 
-                      onClick={downloadGRC20Edits}
-                    >
-                      💾 Download GRC-20 Edits
-                    </button>
-                    <button 
-                      className="done-button" 
-                      onClick={() => { setShowPublishModal(false); resetPreparedData(); }}
-                    >
-                      Done
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="wallet-connection">
-                  <div className="wallet-icon">❌</div>
-                  <h3>Failed to Prepare Edits</h3>
-                  <p>{prepareStatus.message || 'An error occurred'}</p>
-                  <button 
-                    className="connect-wallet-button" 
-                    onClick={handlePrepare}
-                  >
-                    Try Again
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

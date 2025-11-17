@@ -23,6 +23,55 @@
   text-align: center;
 }
 
+.name-input-section {
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(10px);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
+  padding: 2rem;
+  margin-bottom: 3rem;
+  text-align: left;
+}
+
+.name-label {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: white;
+  margin-bottom: 0.75rem;
+}
+
+.name-input {
+  width: 100%;
+  padding: 1rem 1.25rem;
+  font-size: 1.1rem;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #333;
+  transition: all 0.2s ease;
+  font-weight: 600;
+}
+
+.name-input:focus {
+  outline: none;
+  border-color: white;
+  background: white;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+.name-input::placeholder {
+  color: #999;
+  font-weight: 400;
+}
+
+.name-hint {
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.7);
+  margin: 0.75rem 0 0 0;
+  font-style: italic;
+}
+
 .mode-content h2 {
   font-size: 2.5rem;
   color: white;
@@ -102,5 +151,46 @@
   background: rgba(255, 255, 255, 0.1);
   border-radius: 8px;
   font-weight: 600;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .mode-selection {
+    padding: 1rem;
+  }
+
+  .mode-header h1 {
+    font-size: 1.5rem;
+  }
+
+  .mode-content h2 {
+    font-size: 2rem;
+  }
+
+  .mode-subtitle {
+    font-size: 1rem;
+  }
+
+  .name-input-section {
+    padding: 1.5rem;
+  }
+
+  .name-input {
+    font-size: 1rem;
+    padding: 0.875rem 1rem;
+  }
+
+  .mode-cards {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .mode-icon {
+    font-size: 3rem;
+  }
+
+  .mode-name {
+    font-size: 1.3rem;
+  }
 }
 
